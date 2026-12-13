@@ -18,6 +18,20 @@ beforeEach(function (): void {
     TelegraphBot::create(['token' => '12345:test-token', 'name' => 'Santa']);
 });
 
+it('serves mini app assets over HTTPS behind a proxy without trusting forwarded hosts', function (): void {
+    $this->withServerVariables(['REMOTE_ADDR' => '10.0.0.1'])
+        ->withHeaders([
+            'X-Forwarded-Proto' => 'https',
+            'X-Forwarded-Host' => 'spoofed.example',
+            'X-Forwarded-Port' => '1234',
+        ])
+        ->get('http://santa.example/')
+        ->assertOk()
+        ->assertSee('https://santa.example/build/assets/', false)
+        ->assertDontSee('http://santa.example/build/assets/', false)
+        ->assertDontSee('spoofed.example', false);
+});
+
 function telegramHeaders(string $id, bool $expired = false): array
 {
     $data = [
